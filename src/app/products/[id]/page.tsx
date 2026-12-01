@@ -268,6 +268,7 @@ function ProductDetailContent({ productId }: Readonly<{ productId?: string }>) {
   const [statusError, setStatusError] = useState<string | null>(null);
   const [reloadNonce, setReloadNonce] = useState(0);
   const requestEpochRef = useRef(0);
+  const statusToggleInFlightRef = useRef(false);
 
   useEffect(() => {
     if (authLoading || !userId || !productId) {
@@ -313,9 +314,10 @@ function ProductDetailContent({ productId }: Readonly<{ productId?: string }>) {
   }
 
   async function handleConfirmStatusToggle() {
-    if (!product || !isAdmin) {
+    if (statusToggleInFlightRef.current || !product || !isAdmin) {
       return;
     }
+    statusToggleInFlightRef.current = true;
     setStatusPending(true);
     setStatusError(null);
 
@@ -336,6 +338,7 @@ function ProductDetailContent({ productId }: Readonly<{ productId?: string }>) {
       setConfirmOpen(false);
       showToast({ type: 'error', message: msg });
     } finally {
+      statusToggleInFlightRef.current = false;
       setStatusPending(false);
     }
   }

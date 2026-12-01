@@ -96,6 +96,19 @@ body {
   border-color: var(--accent-yellow);
 }
 
+@keyframes toast-countdown {
+  from { width: 100%; }
+  to { width: 0%; }
+}
+
+.toast-progress-bar {
+  animation: toast-countdown 4s linear forwards;
+}
+
+.toast-progress-bar[data-paused="true"] {
+  animation-play-state: paused;
+}
+
 .btn-primary {
   background-color: var(--accent-yellow);
   color: #141416;

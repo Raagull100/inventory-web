@@ -143,7 +143,7 @@ describe('product create and edit pages', () => {
     expect(apiRequestMock).toHaveBeenCalledTimes(1);
   });
 
-  it('renders a duplicate SKU response inline and as an error toast', async () => {
+  it('renders a duplicate SKU response inline without repeating it in a toast', async () => {
     const user = userEvent.setup();
     apiRequestMock.mockImplementation((path: string, options?: { method?: string }) => {
       if (path === '/categories') return Promise.resolve({ categories: [{ id: CATEGORY_ID, name: 'Lighting', description: null }] });
@@ -160,7 +160,8 @@ describe('product create and edit pages', () => {
     await user.type(screen.getByTestId('product-selling-price'), '25.00');
     await user.click(screen.getByTestId('product-submit'));
     expect(await screen.findByTestId('product-sku-error')).toHaveTextContent('already in use');
-    expect(showToastMock).toHaveBeenCalledWith({ type: 'error', message: 'That SKU is already in use.' });
+    expect(screen.queryByTestId('product-form-error')).not.toBeInTheDocument();
+    expect(showToastMock).not.toHaveBeenCalledWith({ type: 'error', message: 'That SKU is already in use.' });
   });
 
   it('does not fetch categories or submit when a STAFF user opens create directly', async () => {

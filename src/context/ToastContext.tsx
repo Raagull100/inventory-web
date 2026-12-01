@@ -1,7 +1,7 @@
 'use client';
 
 import { CheckCircle2, Info, X, XCircle } from 'lucide-react';
-import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react';
+import { createContext, useCallback, useContext, useMemo, useRef, useState } from 'react';
 
 export type ToastType = 'success' | 'error' | 'info';
 
@@ -15,6 +15,16 @@ interface ToastRecord extends ToastInput {
   remainingMs: number;
   paused: boolean;
 }
+
+interface ToastTimer {
+  timeoutId: number | null;
+  startedAt: number;
+  remainingMs: number;
+  hovered: boolean;
+  focused: boolean;
+}
+
+type PauseReason = 'hovered' | 'focused';
 
 interface ToastContextValue {
   readonly showToast: (toast: ToastInput) => void;
@@ -31,7 +41,6 @@ const TOAST_ICONS = {
 } satisfies Record<ToastType, typeof Info>;
 
 const TOAST_DURATION_MS = 4000;
-const TICK_MS = 50;
 
 const ToastContext = createContext<ToastContextValue | undefined>(undefined);
 
@@ -62,40 +71,62 @@ const TOAST_STYLES: Record<
 export function ToastProvider({ children }: Readonly<ToastProviderProps>) {
   const [toasts, setToasts] = useState<ToastRecord[]>([]);
   const nextIdRef = useRef(1);
+  const timersRef = useRef(new Map<number, ToastTimer>());
 
   const dismiss = useCallback((id: number) => {
+    const timer = timersRef.current.get(id);
+    if (timer?.timeoutId !== null && timer?.timeoutId !== undefined) {
+      window.clearTimeout(timer.timeoutId);
+    }
+    timersRef.current.delete(id);
     setToasts((prev) => prev.filter((t) => t.id !== id));
   }, []);
 
-  const setPaused = useCallback((id: number, paused: boolean) => {
-    setToasts((prev) => prev.map((t) => (t.id === id ? { ...t, paused } : t)));
-  }, []);
+  const scheduleDismiss = useCallback((id: number, delayMs: number) => {
+    const timer = timersRef.current.get(id);
+    if (!timer) return;
+    timer.remainingMs = delayMs;
+    timer.startedAt = Date.now();
+    timer.timeoutId = window.setTimeout(() => dismiss(id), delayMs);
+  }, [dismiss]);
 
-  useEffect(() => {
-    if (toasts.length === 0) {
-      return;
+  const setInteraction = useCallback((id: number, reason: PauseReason, active: boolean) => {
+    const timer = timersRef.current.get(id);
+    if (!timer || timer[reason] === active) return;
+
+    const wasPaused = timer.hovered || timer.focused;
+    timer[reason] = active;
+    const isPaused = timer.hovered || timer.focused;
+
+    if (!wasPaused && isPaused) {
+      if (timer.timeoutId !== null) window.clearTimeout(timer.timeoutId);
+      timer.timeoutId = null;
+      timer.remainingMs = Math.max(0, timer.remainingMs - (Date.now() - timer.startedAt));
+      setToasts((prev) => prev.map((toast) => (
+        toast.id === id ? { ...toast, paused: true, remainingMs: timer.remainingMs } : toast
+      )));
+    } else if (wasPaused && !isPaused) {
+      setToasts((prev) => prev.map((toast) => (toast.id === id ? { ...toast, paused: false } : toast)));
+      scheduleDismiss(id, timer.remainingMs);
     }
-
-    const interval = window.setInterval(() => {
-      setToasts((prev) =>
-        prev
-          .map((t) =>
-            t.paused ? t : { ...t, remainingMs: Math.max(0, t.remainingMs - TICK_MS) }
-          )
-          .filter((t) => t.remainingMs > 0)
-      );
-    }, TICK_MS);
-
-    return () => window.clearInterval(interval);
-  }, [toasts.length]);
+  }, [scheduleDismiss]);
 
   const showToast = useCallback((toast: ToastInput) => {
     const id = nextIdRef.current++;
-    setToasts((prev) => [
-      ...prev.slice(-3),
-      { ...toast, id, remainingMs: TOAST_DURATION_MS, paused: false },
-    ]);
-  }, []);
+    if (timersRef.current.size >= 4) {
+      const oldestId = timersRef.current.keys().next().value;
+      if (oldestId !== undefined) dismiss(oldestId);
+    }
+    timersRef.current.set(id, {
+      timeoutId: null,
+      startedAt: Date.now(),
+      remainingMs: TOAST_DURATION_MS,
+      hovered: false,
+      focused: false,
+    });
+    setToasts((prev) => [...prev, { ...toast, id, remainingMs: TOAST_DURATION_MS, paused: false }]);
+    scheduleDismiss(id, TOAST_DURATION_MS);
+  }, [dismiss, scheduleDismiss]);
 
   const value = useMemo(() => ({ showToast }), [showToast]);
 
@@ -110,14 +141,19 @@ export function ToastProvider({ children }: Readonly<ToastProviderProps>) {
         {toasts.map((toast) => {
           const style = TOAST_STYLES[toast.type];
           const Icon = TOAST_ICONS[toast.type];
-          const pct = Math.max(0, Math.min(100, (toast.remainingMs / TOAST_DURATION_MS) * 100));
 
           return (
             <div
               key={toast.id}
               data-testid="toast-item"
-              onMouseEnter={() => setPaused(toast.id, true)}
-              onMouseLeave={() => setPaused(toast.id, false)}
+              onMouseEnter={() => setInteraction(toast.id, 'hovered', true)}
+              onMouseLeave={() => setInteraction(toast.id, 'hovered', false)}
+              onFocusCapture={() => setInteraction(toast.id, 'focused', true)}
+              onBlurCapture={(event) => {
+                if (!event.currentTarget.contains(event.relatedTarget as Node | null)) {
+                  setInteraction(toast.id, 'focused', false);
+                }
+              }}
               className={`pointer-events-auto rounded-xl border shadow-xl overflow-hidden ${style.container}`}
             >
               <div className="px-4 py-3 flex items-center justify-between gap-3">
@@ -138,8 +174,8 @@ export function ToastProvider({ children }: Readonly<ToastProviderProps>) {
               <div className="h-1 w-full bg-surface">
                 <div
                   data-testid="toast-progress"
-                  className={`h-full transition-[width] duration-75 ease-linear ${style.barClass}`}
-                  style={{ width: `${pct}%` }}
+                  data-paused={toast.paused}
+                  className={`toast-progress-bar h-full ${style.barClass}`}
                 />
               </div>
             </div>

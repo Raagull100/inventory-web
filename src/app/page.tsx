@@ -126,14 +126,14 @@ export default function HomePage() {
           <div
             data-testid="dashboard-error"
             role="alert"
-            className="card-surface border-[#6E2B32] bg-[#2C1A1D] p-4 flex flex-wrap items-center justify-between gap-3"
+            className="card-surface border-[var(--badge-coral-border)] bg-[var(--badge-coral-bg)] p-4 flex flex-wrap items-center justify-between gap-3"
           >
             <p className="text-sm text-accent-coral">{error}</p>
             <button
               type="button"
               data-testid="dashboard-retry"
               onClick={handleRetry}
-              className="rounded-xl border border-[#6E2B32] bg-surface px-3 py-1.5 text-xs font-medium text-text-primary hover:bg-surface-hover transition cursor-pointer"
+              className="rounded-xl border border-[var(--badge-coral-border)] bg-surface px-3 py-1.5 text-xs font-medium text-text-primary hover:bg-surface-hover transition cursor-pointer"
             >
               Retry
             </button>

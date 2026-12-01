@@ -158,7 +158,7 @@ describe('InventoryPage', () => {
       if (path === '/products?page=1&limit=100') return Promise.resolve(productsResponse());
       if (path.startsWith('/inventory/movements?')) return Promise.resolve(movementsResponse());
       if (path === '/inventory/adjustments' && options?.method === 'POST') {
-        return Promise.reject(new ApiError(409, 'INSUFFICIENT_STOCK', 'Insufficient stock for adjustment'));
+        return Promise.reject(new ApiError(409, 'INSUFFICIENT_STOCK', 'Insufficient stock for adjustment', { currentStock: 1 }));
       }
       return Promise.reject(new Error(`Unexpected API call: ${path}`));
     });
@@ -170,6 +170,7 @@ describe('InventoryPage', () => {
     await user.click(screen.getByTestId('adjustment-submit'));
 
     expect(await screen.findByTestId('adjustment-error')).toHaveTextContent('Insufficient stock');
+    expect(screen.getByTestId('adjustment-current-stock')).toHaveTextContent('1 units');
     expect(screen.getByTestId('adjustment-quantity')).toHaveValue(99);
     expect(screen.getByTestId('adjustment-reason')).toHaveValue('Damaged items');
     expect(showToastMock).toHaveBeenCalledWith({ type: 'error', message: 'Insufficient stock for adjustment' });

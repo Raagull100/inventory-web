@@ -1,4 +1,4 @@
-import { render, screen, waitFor } from '@testing-library/react';
+import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import LoginPage from '@/app/login/page';
@@ -77,6 +77,24 @@ describe('LoginPage', () => {
       expect(loginMock).toHaveBeenCalledWith('admin@inventory.local', 'Admin@123');
       expect(replaceMock).toHaveBeenCalledWith('/');
     });
+  });
+
+  it('does not send duplicate login requests while the first request is pending', async () => {
+    const user = userEvent.setup();
+    let finishLogin!: (value: { id: string; name: string; email: string; role: 'ADMIN' }) => void;
+    loginMock.mockImplementation(() => new Promise((resolve) => { finishLogin = resolve; }));
+    render(<LoginPage />);
+
+    await user.type(screen.getByTestId('login-email'), 'admin@inventory.local');
+    await user.type(screen.getByTestId('login-password'), 'Admin@123');
+    const form = screen.getByTestId('login-submit').closest('form');
+    expect(form).not.toBeNull();
+    fireEvent.submit(form!);
+    fireEvent.submit(form!);
+
+    expect(loginMock).toHaveBeenCalledTimes(1);
+    finishLogin({ id: 'u1', name: 'Store Admin', email: 'admin@inventory.local', role: 'ADMIN' });
+    await waitFor(() => expect(replaceMock).toHaveBeenCalledWith('/'));
   });
 
   it('renders backend error message on invalid credentials', async () => {

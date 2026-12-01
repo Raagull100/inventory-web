@@ -21,6 +21,7 @@ interface StockAdjustmentFormProps {
   readonly productsError: string | null;
   readonly onRetryProducts: () => void;
   readonly onAdjusted: (result: AdjustStockResponse) => void;
+  readonly onStockConflict: (productId: string, currentStock: number) => void;
 }
 
 function controlClass(hasError = false): string {
@@ -33,6 +34,7 @@ export function StockAdjustmentForm({
   productsError,
   onRetryProducts,
   onAdjusted,
+  onStockConflict,
 }: Readonly<StockAdjustmentFormProps>) {
   const { showToast } = useToast();
   const [values, setValues] = useState<AdjustmentFormValues>(EMPTY_ADJUSTMENT_FORM);
@@ -70,6 +72,18 @@ export function StockAdjustmentForm({
       showToast({ type: 'success', message: `Stock updated for ${result.product.name}.` });
     } catch (error) {
       const message = error instanceof ApiError ? error.message : 'Unable to update stock.';
+      if (
+        error instanceof ApiError &&
+        error.code === 'INSUFFICIENT_STOCK' &&
+        typeof error.details === 'object' &&
+        error.details !== null &&
+        'currentStock' in error.details &&
+        typeof error.details.currentStock === 'number' &&
+        Number.isSafeInteger(error.details.currentStock) &&
+        error.details.currentStock >= 0
+      ) {
+        onStockConflict(values.productId, error.details.currentStock);
+      }
       setServerError(message);
       showToast({ type: 'error', message });
     } finally {

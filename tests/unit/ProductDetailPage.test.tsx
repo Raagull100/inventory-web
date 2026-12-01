@@ -1,4 +1,4 @@
-import { render, screen, waitFor } from '@testing-library/react';
+import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import ProductDetailPage from '@/app/products/[id]/page';
@@ -141,6 +141,31 @@ describe('ProductDetailPage', () => {
     });
     expect(screen.queryByTestId('product-status-toggle')).not.toBeInTheDocument();
     expect(screen.queryByTestId('product-edit-link')).not.toBeInTheDocument();
+  });
+
+  it('sends only one status request when confirmation is submitted twice before rerender', async () => {
+    const user = userEvent.setup();
+    let resolveStatus!: (value: { product: ProductDetailResponse['product'] }) => void;
+    apiRequestMock.mockImplementation((path: string) => {
+      if (path === '/products/prod-1') return Promise.resolve(SAMPLE_DETAIL);
+      if (path === '/products/prod-1/status') {
+        return new Promise((resolve) => {
+          resolveStatus = resolve;
+        });
+      }
+      return Promise.reject(new Error(`Unexpected API call: ${path}`));
+    });
+
+    render(<ProductDetailPage />);
+    await screen.findByTestId('product-detail-card');
+    await user.click(screen.getByTestId('product-status-toggle'));
+    const confirmButton = screen.getByTestId('confirm-dialog-yes');
+    fireEvent.click(confirmButton);
+    fireEvent.click(confirmButton);
+
+    expect(apiRequestMock.mock.calls.filter(([path]) => path === '/products/prod-1/status')).toHaveLength(1);
+    resolveStatus({ product: { ...SAMPLE_DETAIL.product, isActive: false } });
+    await waitFor(() => expect(screen.getByTestId('product-active-badge')).toHaveTextContent('Inactive'));
   });
 
   it('renders error banner on 404 or server failure', async () => {

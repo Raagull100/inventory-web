@@ -109,8 +109,8 @@ function EditProductContent({ productId }: Readonly<{ productId?: string }>) {
         setDuplicateSkuError(message);
       } else {
         setServerError(message);
+        showToast({ type: 'error', message });
       }
-      showToast({ type: 'error', message });
     } finally {
       submitInFlightRef.current = false;
       setSubmitting(false);

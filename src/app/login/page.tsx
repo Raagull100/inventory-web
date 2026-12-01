@@ -2,7 +2,7 @@
 
 import { Eye, EyeOff, Lock, Mail } from 'lucide-react';
 import { useRouter } from 'next/navigation';
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { useAuth } from '@/context/AuthContext';
 import { ApiError } from '@/lib/api';
 
@@ -15,6 +15,7 @@ export default function LoginPage() {
   const [showPassword, setShowPassword] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [submitting, setSubmitting] = useState(false);
+  const loginInFlightRef = useRef(false);
 
   useEffect(() => {
     if (!isLoading && user) {
@@ -24,6 +25,7 @@ export default function LoginPage() {
 
   async function handleSubmit(e: React.FormEvent<HTMLFormElement>) {
     e.preventDefault();
+    if (loginInFlightRef.current) return;
     setError(null);
 
     const trimmedEmail = email.trim();
@@ -39,6 +41,7 @@ export default function LoginPage() {
       return;
     }
 
+    loginInFlightRef.current = true;
     setSubmitting(true);
     try {
       await login(trimmedEmail, password);
@@ -50,6 +53,7 @@ export default function LoginPage() {
         setError('Unable to reach the server. Please try again.');
       }
     } finally {
+      loginInFlightRef.current = false;
       setSubmitting(false);
     }
   }
@@ -80,7 +84,7 @@ export default function LoginPage() {
           <div
             data-testid="login-error"
             role="alert"
-            className="mb-5 rounded-xl border border-[#6E2B32] bg-[#2C1A1D] px-4 py-3 text-sm text-accent-coral"
+            className="mb-5 rounded-xl border border-[var(--badge-coral-border)] bg-[var(--badge-coral-bg)] px-4 py-3 text-sm text-accent-coral"
           >
             {error}
           </div>
@@ -101,7 +105,7 @@ export default function LoginPage() {
                 value={email}
                 onChange={(e) => setEmail(e.target.value)}
                 placeholder="admin@inventory.local"
-                className="pill-input w-full pl-11 pr-4 py-2.5 text-sm placeholder:text-[#6B6B76]"
+                className="pill-input w-full pl-11 pr-4 py-2.5 text-sm placeholder:text-text-muted"
               />
             </div>
           </div>
@@ -120,7 +124,7 @@ export default function LoginPage() {
                 value={password}
                 onChange={(e) => setPassword(e.target.value)}
                 placeholder="••••••••"
-                className="pill-input w-full pl-11 pr-11 py-2.5 text-sm placeholder:text-[#6B6B76]"
+                className="pill-input w-full pl-11 pr-11 py-2.5 text-sm placeholder:text-text-muted"
               />
               <button
                 type="button"

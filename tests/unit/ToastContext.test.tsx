@@ -76,4 +76,31 @@ describe('ToastContext', () => {
     });
     expect(screen.queryByTestId('toast-item')).not.toBeInTheDocument();
   });
+
+  it('pauses while keyboard focus is inside the toast, then resumes the remaining timeout', () => {
+    vi.useFakeTimers();
+    render(
+      <ToastProvider>
+        <ToastTrigger />
+      </ToastProvider>
+    );
+
+    fireEvent.click(screen.getByTestId('trigger-success'));
+    const toast = screen.getByTestId('toast-item');
+    const closeButton = screen.getByTestId('toast-close');
+    fireEvent.focus(closeButton);
+
+    act(() => {
+      vi.advanceTimersByTime(5000);
+    });
+    expect(toast).toBeInTheDocument();
+    expect(screen.getByTestId('toast-progress')).toHaveAttribute('data-paused', 'true');
+
+    fireEvent.blur(closeButton, { relatedTarget: screen.getByTestId('trigger-success') });
+    expect(screen.getByTestId('toast-progress')).toHaveAttribute('data-paused', 'false');
+    act(() => {
+      vi.advanceTimersByTime(4100);
+    });
+    expect(screen.queryByTestId('toast-item')).not.toBeInTheDocument();
+  });
 });

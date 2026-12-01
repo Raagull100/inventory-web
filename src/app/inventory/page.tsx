@@ -144,6 +144,16 @@ export default function InventoryPage() {
     setMovementsReloadNonce((nonce) => nonce + 1);
   }, []);
 
+  const handleStockConflict = useCallback((productId: string, currentStock: number) => {
+    setProducts((current) =>
+      current.map((product) =>
+        product.id === productId
+          ? { ...product, currentStock, isLowStock: currentStock <= product.minimumStock }
+          : product
+      )
+    );
+  }, []);
+
   function retryProducts() {
     setProductsReloadNonce((nonce) => nonce + 1);
   }
@@ -187,6 +197,7 @@ export default function InventoryPage() {
             productsError={productsError}
             onRetryProducts={retryProducts}
             onAdjusted={handleAdjusted}
+            onStockConflict={handleStockConflict}
           />
           <MovementLedgerTable
             items={movements}
