@@ -34,7 +34,7 @@ export function CategoryBreakdown({ categories, products, sales }: Readonly<Cate
               Inventory Overview
             </h2>
             <p className="text-xs text-text-muted leading-tight mt-0.5">
-              Live snapshot across catalog
+              Current catalog snapshot
             </p>
           </div>
         </div>
