@@ -83,3 +83,126 @@ export interface DashboardSummaryResponse {
   sales: DashboardSalesStats;
   recentMovements: DashboardMovementItem[];
 }
+
+export interface CategoryItem {
+  id: string;
+  name: string;
+  description: string | null;
+}
+
+export interface CategoriesListResponse {
+  categories: CategoryItem[];
+}
+
+export interface ProductDto {
+  id: string;
+  name: string;
+  sku: string;
+  description: string | null;
+  categoryId: string;
+  categoryName: string | null;
+  sellingPrice: string;
+  currentStock: number;
+  minimumStock: number;
+  isActive: boolean;
+  isLowStock: boolean;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface PaginationMeta {
+  page: number;
+  limit: number;
+  total: number;
+  totalPages: number;
+}
+
+export interface PaginatedProductsResponse {
+  items: ProductDto[];
+  pagination: PaginationMeta;
+}
+
+export interface ProductRecentMovement {
+  id: string;
+  movementType: MovementType;
+  quantity: number;
+  previousStock: number;
+  resultingStock: number;
+  reason: string;
+  referenceId: string | null;
+  userName: string | null;
+  createdAt: string;
+}
+
+export interface ProductDetailResponse {
+  product: ProductDto;
+  recentMovements: ProductRecentMovement[];
+}
+
+export interface ProductStatusResponse {
+  product: ProductDto;
+}
+
+export interface CreateProductPayload {
+  name: string;
+  sku: string;
+  description: string | null;
+  categoryId: string;
+  sellingPrice: string;
+  minimumStock: number;
+  isActive: boolean;
+}
+
+export interface UpdateProductPayload {
+  name: string;
+  sku: string;
+  description: string | null;
+  categoryId: string;
+  sellingPrice: string;
+  minimumStock: number;
+}
+
+export interface ProductMutationResponse {
+  product: ProductDto;
+}
+
+export interface InventoryMovementItem {
+  id: string;
+  productId: string;
+  productName: string | null;
+  productSku: string | null;
+  movementType: MovementType;
+  quantity: number;
+  previousStock: number;
+  resultingStock: number;
+  reason: string;
+  referenceId: string | null;
+  userId: string;
+  userName: string | null;
+  userRole: UserRole | null;
+  createdAt: string;
+}
+
+export interface PaginatedMovementsResponse {
+  items: InventoryMovementItem[];
+  pagination: PaginationMeta;
+}
+
+export interface AdjustStockPayload {
+  productId: string;
+  type: 'IN' | 'OUT';
+  quantity: number;
+  reason: string;
+}
+
+export interface AdjustStockResponse {
+  movement: Omit<InventoryMovementItem, 'productName' | 'productSku' | 'userName' | 'userRole'>;
+  product: {
+    id: string;
+    name: string;
+    sku: string;
+    currentStock: number;
+    minimumStock: number;
+    isLowStock: boolean;
+  };
+}

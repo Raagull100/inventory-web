@@ -6,21 +6,21 @@ import { formatDateTime } from '@/lib/format';
 import type { DashboardMovementItem, MovementType } from '@/types/api';
 
 interface RecentMovementsFeedProps {
-  items: DashboardMovementItem[];
+  readonly items: DashboardMovementItem[];
 }
 
 const TYPE_STYLE: Record<MovementType, { label: string; className: string }> = {
   ADJUSTMENT_IN: {
     label: 'Adjustment In',
-    className: 'text-accent-mint',
+    className: 'text-[var(--badge-mint-text)]',
   },
   ADJUSTMENT_OUT: {
     label: 'Adjustment Out',
-    className: 'text-accent-yellow',
+    className: 'text-[var(--badge-yellow-text)]',
   },
   SALE: {
     label: 'Sale',
-    className: 'text-accent-lavender',
+    className: 'text-[var(--badge-lavender-text)]',
   },
   SALE_CANCEL: {
     label: 'Sale Cancel',
@@ -28,7 +28,7 @@ const TYPE_STYLE: Record<MovementType, { label: string; className: string }> = {
   },
 };
 
-export function RecentMovementsFeed({ items }: RecentMovementsFeedProps) {
+export function RecentMovementsFeed({ items }: Readonly<RecentMovementsFeedProps>) {
   const columns: TableColumnsType<DashboardMovementItem> = [
     {
       title: 'Product',
@@ -64,7 +64,7 @@ export function RecentMovementsFeed({ items }: RecentMovementsFeedProps) {
           record.movementType === 'ADJUSTMENT_IN' || record.movementType === 'SALE_CANCEL';
         return (
           <div className="font-mono text-xs">
-            <span className={isIncrease ? 'text-accent-mint' : 'text-accent-coral'}>
+            <span className={isIncrease ? 'text-[var(--badge-mint-text)]' : 'text-accent-coral'}>
               {isIncrease ? `+${record.quantity}` : `-${record.quantity}`}
             </span>
             <span className="text-text-muted block text-[11px]">
@@ -106,7 +106,7 @@ export function RecentMovementsFeed({ items }: RecentMovementsFeedProps) {
       emptyState={
         <div
           data-testid="recent-movements-empty"
-          className="rounded-xl border border-border-subtle bg-canvas/50 px-4 py-8 text-center text-sm text-text-muted"
+          className="rounded-xl border border-border-subtle bg-canvas px-4 py-8 text-center text-sm text-text-muted"
         >
           No inventory movements recorded yet.
         </div>

@@ -1,10 +1,12 @@
 'use client';
 
-import { LayoutDashboard, LogOut, PieChart } from 'lucide-react';
+import { Boxes, LayoutDashboard, LogOut, Moon, Package, Sun } from 'lucide-react';
 import Link from 'next/link';
 import { usePathname, useRouter } from 'next/navigation';
 import { useEffect } from 'react';
+import { DiamondLoader } from '@/components/ui/DiamondLoader';
 import { useAuth } from '@/context/AuthContext';
+import { useTheme } from '@/context/ThemeContext';
 
 interface NavItem {
   href: string;
@@ -15,16 +17,21 @@ interface NavItem {
 
 const NAV_ITEMS: NavItem[] = [
   { href: '/', label: 'Dashboard', testId: 'nav-dashboard', icon: LayoutDashboard },
+  { href: '/products', label: 'Products', testId: 'nav-products', icon: Package },
+  { href: '/inventory', label: 'Inventory', testId: 'nav-inventory', icon: Boxes },
 ];
+
+interface AppShellProps {
+  readonly title: string;
+  readonly children: React.ReactNode;
+}
 
 export function AppShell({
   title,
   children,
-}: {
-  title: string;
-  children: React.ReactNode;
-}) {
+}: Readonly<AppShellProps>) {
   const { user, isLoading, authError, logout, retrySession } = useAuth();
+  const { theme, toggleTheme } = useTheme();
   const pathname = usePathname();
   const router = useRouter();
 
@@ -53,7 +60,7 @@ export function AppShell({
               type="button"
               data-testid="auth-signout"
               onClick={logout}
-              className="rounded-xl border border-border-subtle bg-input-bg px-4 py-2 text-sm text-text-primary hover:border-accent-coral/60 transition cursor-pointer"
+              className="rounded-xl border border-border-subtle bg-input-bg px-4 py-2 text-sm text-text-primary hover:border-accent-coral transition cursor-pointer"
             >
               Sign Out
             </button>
@@ -64,14 +71,7 @@ export function AppShell({
   }
 
   if (isLoading || !user) {
-    return (
-      <div
-        data-testid="auth-loading"
-        className="min-h-screen bg-canvas flex items-center justify-center text-sm text-text-muted"
-      >
-        Verifying session...
-      </div>
-    );
+    return <DiamondLoader testId="auth-loading" fullScreen />;
   }
 
   const isAdmin = user.role === 'ADMIN';
@@ -82,9 +82,16 @@ export function AppShell({
         <Link
           href="/"
           aria-label="Inventory Console Home"
-          className="h-10 w-10 rounded-2xl bg-input-bg border border-border-subtle flex items-center justify-center"
+          className="h-10 w-10 rounded-2xl overflow-hidden border border-border-subtle flex items-center justify-center shrink-0"
         >
-          <PieChart className="h-5 w-5 text-accent-lavender" />
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          <img
+            src="/images/app-logo.webp"
+            alt="Inventory Console"
+            width={40}
+            height={40}
+            className="h-10 w-10 object-cover"
+          />
         </Link>
 
         <nav aria-label="Primary" className="flex md:flex-col items-center gap-2 md:gap-4">
@@ -125,7 +132,7 @@ export function AppShell({
       </aside>
 
       <div className="flex-1 flex flex-col min-w-0">
-        <header className="sticky top-0 z-20 bg-canvas/90 backdrop-blur-md border-b border-border-subtle px-6 py-3.5 relative flex items-center justify-between gap-4">
+        <header className="sticky top-0 z-20 bg-canvas border-b border-border-subtle px-6 py-3.5 relative flex items-center justify-between gap-4">
           <div className="hidden md:block w-48" aria-hidden="true" />
 
           <h1 className="text-lg font-semibold tracking-tight text-text-primary md:absolute md:left-1/2 md:-translate-x-1/2">
@@ -133,6 +140,16 @@ export function AppShell({
           </h1>
 
           <div className="flex items-center gap-3 ml-auto">
+            <button
+              type="button"
+              onClick={toggleTheme}
+              data-testid="theme-toggle"
+              aria-label={theme === 'dark' ? 'Switch to light theme' : 'Switch to dark theme'}
+              title={theme === 'dark' ? 'Switch to light theme' : 'Switch to dark theme'}
+              className="h-9 w-9 rounded-xl border border-border-subtle bg-input-bg flex items-center justify-center text-text-muted hover:text-text-primary transition cursor-pointer"
+            >
+              {theme === 'dark' ? <Sun className="h-4 w-4" /> : <Moon className="h-4 w-4" />}
+            </button>
             <div className="text-right hidden sm:block">
               <p className="text-sm font-medium text-text-primary leading-tight">{user.name}</p>
               <p className="text-xs text-text-muted leading-tight">{user.email}</p>
@@ -146,7 +163,7 @@ export function AppShell({
               width={38}
               height={38}
               className={`h-9.5 w-9.5 rounded-full object-cover ring-2 shrink-0 ${
-                isAdmin ? 'ring-accent-yellow/70' : 'ring-accent-mint/70'
+                isAdmin ? 'ring-accent-yellow' : 'ring-accent-mint'
               }`}
             />
           </div>

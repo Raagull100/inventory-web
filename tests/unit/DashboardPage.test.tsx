@@ -26,6 +26,11 @@ vi.mock('@/context/AuthContext', () => ({
   useAuth: () => MOCK_AUTH,
 }));
 
+vi.mock('@/context/ThemeContext', () => ({
+  ThemeProvider: ({ children }: { children: React.ReactNode }) => children,
+  useTheme: () => ({ theme: 'dark', toggleTheme: vi.fn(), setTheme: vi.fn() }),
+}));
+
 vi.mock('@/lib/api', async () => {
   const actual = await vi.importActual<typeof import('@/lib/api')>('@/lib/api');
   return {
@@ -60,6 +65,12 @@ const SAMPLE_SUMMARY: DashboardSummaryResponse = {
       categoryName: 'Peripherals',
       productCount: 5,
       totalStock: '1200',
+    },
+    {
+      categoryId: 'c2',
+      categoryName: 'Electronics',
+      productCount: 3,
+      totalStock: '400',
     },
   ],
   sales: {
@@ -112,8 +123,18 @@ describe('DashboardPage', () => {
     expect(screen.getByTestId('kpi-sales-revenue')).toHaveTextContent('$9,450.00');
     expect(screen.getByTestId('metric-retail-value')).toHaveTextContent('$48,120.50');
     expect(screen.getByTestId('metric-total-units')).toHaveTextContent('2,450');
+    expect(screen.getByTestId('category-pie-chart')).toBeInTheDocument();
+    expect(screen.getByRole('img', { name: /Stock by Category 3D Pie Chart/i })).toBeInTheDocument();
+    expect(screen.getByTestId('category-slice-c1')).toBeInTheDocument();
+    expect(screen.getByTestId('category-slice-c2')).toBeInTheDocument();
     expect(screen.getByTestId('category-row-c1')).toHaveTextContent('Peripherals');
+    expect(screen.getByTestId('category-row-c1')).toHaveTextContent('1,200 units · 75.0% · 5 SKUs');
+    expect(screen.getByTestId('category-row-c2')).toHaveTextContent('400 units · 25.0% · 3 SKUs');
     expect(screen.getByTestId('low-stock-row-p1')).toHaveTextContent('PERI-KEYB-002');
+    expect(screen.getByTestId('low-stock-product-link-p1')).toHaveAttribute('href', '/products/p1');
+    expect(screen.getByTestId('low-stock-section')).toHaveTextContent(
+      'Showing 1 of 3 low-stock products (preview capped at 10)'
+    );
     expect(screen.getByTestId('movement-row-m1')).toHaveTextContent('+10');
     expect(screen.getByTestId('last-refreshed')).toHaveTextContent('Updated just now');
   });
@@ -137,7 +158,24 @@ describe('DashboardPage', () => {
     expect(screen.getByTestId('recent-movements-empty')).toBeInTheDocument();
   });
 
-  it('refreshes dashboard data when clicking Refresh', async () => {
+  it('renders zero-stock chart state when all categories have 0 units', async () => {
+    apiRequestMock.mockResolvedValueOnce({
+      ...SAMPLE_SUMMARY,
+      categoryBreakdown: [
+        { categoryId: 'c1', categoryName: 'Peripherals', productCount: 2, totalStock: '0' },
+      ],
+    });
+
+    render(<HomePage />);
+
+    await waitFor(() => {
+      expect(screen.getByTestId('dashboard-ready')).toBeInTheDocument();
+    });
+
+    expect(screen.getByTestId('category-zero-stock')).toHaveTextContent('No stock to chart');
+  });
+
+  it('refreshes dashboard data with dedupe: false when clicking Refresh', async () => {
     const user = userEvent.setup();
     apiRequestMock
       .mockResolvedValueOnce(SAMPLE_SUMMARY)
@@ -158,9 +196,13 @@ describe('DashboardPage', () => {
       expect(screen.getByTestId('kpi-total-products')).toHaveTextContent('15');
     });
     expect(apiRequestMock).toHaveBeenCalledTimes(2);
+    expect(apiRequestMock).toHaveBeenLastCalledWith(
+      '/dashboard/summary?lowStockLimit=10&recentMovementsLimit=10',
+      { dedupe: false }
+    );
   });
 
-  it('shows recoverable error banner and retries on failure', async () => {
+  it('shows recoverable error banner and retries with dedupe: false on failure', async () => {
     const user = userEvent.setup();
     apiRequestMock
       .mockRejectedValueOnce(new ApiError(500, 'INTERNAL_SERVER_ERROR', 'Database unavailable'))
@@ -177,5 +219,53 @@ describe('DashboardPage', () => {
     await waitFor(() => {
       expect(screen.getByTestId('dashboard-ready')).toBeInTheDocument();
     });
+    expect(apiRequestMock).toHaveBeenLastCalledWith(
+      '/dashboard/summary?lowStockLimit=10&recentMovementsLimit=10',
+      { dedupe: false }
+    );
+  });
+
+  it('keeps SVG keys stable and unique without React key warnings when categories change', async () => {
+    const user = userEvent.setup();
+    const errorSpy = vi.spyOn(console, 'error').mockImplementation(() => {});
+
+    apiRequestMock
+      .mockResolvedValueOnce({
+        ...SAMPLE_SUMMARY,
+        categoryBreakdown: [
+          { categoryId: 'c1', categoryName: 'Peripherals', productCount: 5, totalStock: '1200' },
+        ],
+      })
+      .mockResolvedValueOnce({
+        ...SAMPLE_SUMMARY,
+        categoryBreakdown: [
+          { categoryId: 'c2', categoryName: 'Displays', productCount: 3, totalStock: '400' },
+          { categoryId: 'c1', categoryName: 'Peripherals', productCount: 5, totalStock: '1200' },
+          { categoryId: 'c3', categoryName: 'Cables', productCount: 2, totalStock: '200' },
+        ],
+      });
+
+    try {
+      render(<HomePage />);
+
+      await waitFor(() => {
+        expect(screen.getByTestId('category-slice-c1')).toBeInTheDocument();
+      });
+
+      await user.click(screen.getByTestId('dashboard-refresh'));
+
+      await waitFor(() => {
+        expect(screen.getByTestId('category-slice-c3')).toBeInTheDocument();
+      });
+      expect(screen.getByTestId('category-slice-c2')).toBeInTheDocument();
+      expect(screen.getByTestId('category-slice-c1')).toBeInTheDocument();
+
+      const keyWarnings = errorSpy.mock.calls.filter((args) =>
+        args.some((arg) => typeof arg === 'string' && arg.toLowerCase().includes('key'))
+      );
+      expect(keyWarnings).toHaveLength(0);
+    } finally {
+      errorSpy.mockRestore();
+    }
   });
 });

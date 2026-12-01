@@ -2,8 +2,17 @@ import type { BackendErrorPayload } from '@/types/api';
 
 export const TOKEN_STORAGE_KEY = 'inventory_auth_token';
 
+function trimTrailingSlashes(value: string): string {
+  let end = value.length;
+  while (end > 0 && value.charAt(end - 1) === '/') {
+    end -= 1;
+  }
+  return value.slice(0, end);
+}
+
 export function getApiBaseUrl(): string {
-  const configured = process.env.NEXT_PUBLIC_API_URL?.trim().replace(/\/+$/, '');
+  const configuredValue = process.env.NEXT_PUBLIC_API_URL?.trim();
+  const configured = configuredValue ? trimTrailingSlashes(configuredValue) : undefined;
   if (configured) {
     return configured;
   }
@@ -31,7 +40,7 @@ export class ApiError extends Error {
   }
 }
 
-type UnauthorizedHandler = () => void;
+type UnauthorizedHandler = (requestToken: string | null) => void;
 let onUnauthorized: UnauthorizedHandler | null = null;
 
 export function setUnauthorizedHandler(handler: UnauthorizedHandler | null): void {
@@ -60,53 +69,105 @@ export interface RequestOptions extends Omit<RequestInit, 'body'> {
   body?: unknown;
   skipAuth?: boolean;
   skipUnauthorizedHandler?: boolean;
+  dedupe?: boolean;
+}
+
+export function isAbortError(err: unknown): boolean {
+  return (
+    (err instanceof DOMException && err.name === 'AbortError') ||
+    (typeof err === 'object' && err !== null && (err as { name?: string }).name === 'AbortError')
+  );
+}
+
+const inFlightGets = new Map<string, Promise<unknown>>();
+
+export function clearGetDedupeCache(): void {
+  inFlightGets.clear();
 }
 
 export async function apiRequest<T>(path: string, options: RequestOptions = {}): Promise<T> {
-  const { body, skipAuth = false, skipUnauthorizedHandler = false, headers, ...rest } = options;
-
-  const requestHeaders = new Headers(headers);
-  if (body !== undefined && !requestHeaders.has('Content-Type')) {
-    requestHeaders.set('Content-Type', 'application/json');
-  }
-
-  if (!skipAuth) {
-    const token = getStoredToken();
-    if (token) {
-      requestHeaders.set('Authorization', `Bearer ${token}`);
-    }
-  }
-
+  const {
+    body,
+    skipAuth = false,
+    skipUnauthorizedHandler = false,
+    dedupe = true,
+    headers,
+    ...rest
+  } = options;
+  const method = (rest.method ?? 'GET').toUpperCase();
   const normalizedPath = path.startsWith('/') ? path : `/${path}`;
   const baseUrl = getApiBaseUrl();
-  const response = await fetch(`${baseUrl}${normalizedPath}`, {
-    ...rest,
-    headers: requestHeaders,
-    body: body !== undefined ? JSON.stringify(body) : undefined,
-  });
+  const url = `${baseUrl}${normalizedPath}`;
 
-  if (!response.ok) {
-    let parsed: BackendErrorPayload | null = null;
-    try {
-      parsed = (await response.json()) as BackendErrorPayload;
-    } catch {
-      parsed = null;
-    }
+  const requestToken = !skipAuth ? getStoredToken() : null;
+  const cacheKey = `${requestToken ?? ''}::${url}`;
 
-    const code = parsed?.error?.code || 'HTTP_ERROR';
-    const message = parsed?.error?.message || `Request failed with status ${response.status}`;
-    const details = parsed?.error?.details;
-
-    if (response.status === 401 && !skipUnauthorizedHandler) {
-      onUnauthorized?.();
-    }
-
-    throw new ApiError(response.status, code, message, details);
+  if (method !== 'GET') {
+    inFlightGets.clear();
   }
 
-  if (response.status === 204) {
-    return undefined as T;
+  const shouldDedupe = method === 'GET' && dedupe !== false && !rest.signal && !skipAuth;
+
+  if (shouldDedupe) {
+    const existing = inFlightGets.get(cacheKey);
+    if (existing !== undefined) {
+      return existing as Promise<T>;
+    }
   }
 
-  return (await response.json()) as T;
+  const execute = async (): Promise<T> => {
+    const requestHeaders = new Headers(headers);
+    if (body !== undefined && !requestHeaders.has('Content-Type')) {
+      requestHeaders.set('Content-Type', 'application/json');
+    }
+
+    if (!skipAuth) {
+      if (requestToken) {
+        requestHeaders.set('Authorization', `Bearer ${requestToken}`);
+      }
+    }
+
+    const response = await fetch(url, {
+      ...rest,
+      headers: requestHeaders,
+      body: body !== undefined ? JSON.stringify(body) : undefined,
+    });
+
+    if (!response.ok) {
+      let parsed: BackendErrorPayload | null = null;
+      try {
+        parsed = (await response.json()) as BackendErrorPayload;
+      } catch {
+        parsed = null;
+      }
+
+      const code = parsed?.error?.code || 'HTTP_ERROR';
+      const message = parsed?.error?.message || `Request failed with status ${response.status}`;
+      const details = parsed?.error?.details;
+
+      if (response.status === 401 && !skipUnauthorizedHandler) {
+        onUnauthorized?.(requestToken);
+      }
+
+      throw new ApiError(response.status, code, message, details);
+    }
+
+    if (response.status === 204) {
+      return undefined as T;
+    }
+
+    return (await response.json()) as T;
+  };
+
+  if (shouldDedupe) {
+    const promise = execute().finally(() => {
+      if (inFlightGets.get(cacheKey) === promise) {
+        inFlightGets.delete(cacheKey);
+      }
+    });
+    inFlightGets.set(cacheKey, promise);
+    return promise;
+  }
+
+  return execute();
 }

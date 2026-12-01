@@ -1,4 +1,15 @@
 /**
+ * Groups decimal digits without regex backtracking or floating-point conversion.
+ */
+function groupThousands(digits: string): string {
+  const groups: string[] = [];
+  for (let end = digits.length; end > 0; end -= 3) {
+    groups.push(digits.slice(Math.max(0, end - 3), end));
+  }
+  return groups.reverse().join(',');
+}
+
+/**
  * Formats a non-negative integer string (e.g. "1234567") with thousands separators
  * without converting through IEEE-754 floating-point numbers.
  */
@@ -9,7 +20,7 @@ export function formatIntegerString(raw: string | number): string {
   }
   const negative = str.startsWith('-');
   const digits = negative ? str.slice(1) : str;
-  const grouped = digits.replace(/\B(?=(\d{3})+(?!\d))/g, ',');
+  const grouped = groupThousands(digits);
   return negative ? `-${grouped}` : grouped;
 }
 
@@ -24,7 +35,7 @@ export function formatCurrencyString(raw: string | number): string {
     return `$${str}`;
   }
   const [, sign, whole, frac = ''] = match;
-  const groupedWhole = whole.replace(/\B(?=(\d{3})+(?!\d))/g, ',');
+  const groupedWhole = groupThousands(whole);
   const paddedFrac = frac.padEnd(2, '0').slice(0, 2);
   return `${sign}$${groupedWhole}.${paddedFrac}`;
 }

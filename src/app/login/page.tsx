@@ -1,6 +1,6 @@
 'use client';
 
-import { Eye, EyeOff, Lock, Mail, PieChart } from 'lucide-react';
+import { Eye, EyeOff, Lock, Mail } from 'lucide-react';
 import { useRouter } from 'next/navigation';
 import { useEffect, useState } from 'react';
 import { useAuth } from '@/context/AuthContext';
@@ -58,8 +58,15 @@ export default function LoginPage() {
     <main className="min-h-screen flex items-center justify-center bg-canvas px-4 py-10">
       <div className="w-full max-w-md card-surface p-8 shadow-2xl">
         <div className="flex items-center gap-3 mb-7">
-          <div className="h-11 w-11 rounded-2xl bg-input-bg border border-border-subtle flex items-center justify-center">
-            <PieChart className="h-6 w-6 text-accent-lavender" />
+          <div className="h-11 w-11 rounded-2xl overflow-hidden border border-border-subtle flex items-center justify-center shrink-0">
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            <img
+              src="/images/app-logo.webp"
+              alt="Inventory Console"
+              width={44}
+              height={44}
+              className="h-11 w-11 object-cover"
+            />
           </div>
           <div>
             <h1 className="text-xl font-semibold text-text-primary tracking-tight">
@@ -73,7 +80,7 @@ export default function LoginPage() {
           <div
             data-testid="login-error"
             role="alert"
-            className="mb-5 rounded-xl border border-accent-coral/40 bg-accent-coral/10 px-4 py-3 text-sm text-accent-coral"
+            className="mb-5 rounded-xl border border-[#6E2B32] bg-[#2C1A1D] px-4 py-3 text-sm text-accent-coral"
           >
             {error}
           </div>
@@ -94,7 +101,7 @@ export default function LoginPage() {
                 value={email}
                 onChange={(e) => setEmail(e.target.value)}
                 placeholder="admin@inventory.local"
-                className="pill-input w-full pl-11 pr-4 py-2.5 text-sm placeholder:text-text-muted/60"
+                className="pill-input w-full pl-11 pr-4 py-2.5 text-sm placeholder:text-[#6B6B76]"
               />
             </div>
           </div>
@@ -113,7 +120,7 @@ export default function LoginPage() {
                 value={password}
                 onChange={(e) => setPassword(e.target.value)}
                 placeholder="••••••••"
-                className="pill-input w-full pl-11 pr-11 py-2.5 text-sm placeholder:text-text-muted/60"
+                className="pill-input w-full pl-11 pr-11 py-2.5 text-sm placeholder:text-[#6B6B76]"
               />
               <button
                 type="button"

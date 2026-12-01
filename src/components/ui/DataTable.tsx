@@ -6,22 +6,23 @@ import { Search } from 'lucide-react';
 import type { ReactNode } from 'react';
 
 export interface DataTableProps<T extends object> {
-  title: string;
-  subtitle?: string;
-  dataSource: T[];
-  columns: TableColumnsType<T>;
-  rowKey: keyof T | ((record: T) => string);
-  loading?: boolean;
-  pageSize?: number;
-  scrollX?: number;
-  searchValue?: string;
-  searchPlaceholder?: string;
-  onSearchChange?: (value: string) => void;
-  actions?: ReactNode;
-  emptyState?: ReactNode;
-  testId?: string;
-  rowTestId?: (record: T) => string;
-  pagination?: TableProps<T>['pagination'];
+  readonly title: string;
+  readonly subtitle?: string;
+  readonly dataSource: T[];
+  readonly columns: TableColumnsType<T>;
+  readonly rowKey: keyof T | ((record: T) => string);
+  readonly loading?: boolean;
+  readonly pageSize?: number;
+  readonly scrollX?: number;
+  readonly searchValue?: string;
+  readonly searchPlaceholder?: string;
+  readonly onSearchChange?: (value: string) => void;
+  readonly actions?: ReactNode;
+  readonly emptyState?: ReactNode;
+  readonly testId?: string;
+  readonly rowTestId?: (record: T) => string;
+  readonly pagination?: TableProps<T>['pagination'];
+  readonly onTableChange?: TableProps<T>['onChange'];
 }
 
 export function DataTable<T extends object>({
@@ -32,7 +33,7 @@ export function DataTable<T extends object>({
   rowKey,
   loading = false,
   pageSize = 6,
-  scrollX = 620,
+  scrollX,
   searchValue,
   searchPlaceholder = 'Filter rows...',
   onSearchChange,
@@ -41,7 +42,8 @@ export function DataTable<T extends object>({
   testId,
   rowTestId,
   pagination,
-}: DataTableProps<T>) {
+  onTableChange,
+}: Readonly<DataTableProps<T>>) {
   return (
     <section data-testid={testId} className="card-surface p-5">
       <div className="flex flex-wrap items-center justify-between gap-3 mb-4">
@@ -59,7 +61,7 @@ export function DataTable<T extends object>({
                 value={searchValue ?? ''}
                 onChange={(e) => onSearchChange(e.target.value)}
                 placeholder={searchPlaceholder}
-                className="pill-input pl-8 pr-3 py-1.5 text-xs w-44 sm:w-52 placeholder:text-text-muted/60"
+                className="pill-input pl-8 pr-3 py-1.5 text-xs w-44 sm:w-52 placeholder:text-text-muted"
               />
             </div>
           )}
@@ -67,31 +69,25 @@ export function DataTable<T extends object>({
         </div>
       </div>
 
-      {!loading && dataSource.length === 0 && emptyState ? (
-        emptyState
-      ) : (
-        <Table<T>
-          rowKey={rowKey as string | ((record: T) => string)}
-          columns={columns}
-          dataSource={dataSource}
-          loading={loading}
-          size="middle"
-          pagination={
-            pagination !== undefined
-              ? pagination
-              : { pageSize, hideOnSinglePage: true, showSizeChanger: false }
-          }
-          scroll={{ x: scrollX }}
-          onRow={
-            rowTestId
-              ? (record) =>
-                  ({
-                    'data-testid': rowTestId(record),
-                  }) as React.HTMLAttributes<HTMLTableRowElement>
-              : undefined
-          }
-        />
-      )}
+      <Table<T>
+        rowKey={rowKey as string | ((record: T) => string)}
+        columns={columns}
+        dataSource={dataSource}
+        loading={loading}
+        size="middle"
+        locale={emptyState ? { emptyText: emptyState } : undefined}
+        onChange={onTableChange}
+        pagination={pagination ?? { pageSize, hideOnSinglePage: true, showSizeChanger: false }}
+        scroll={scrollX ? { x: scrollX } : undefined}
+        onRow={
+          rowTestId
+            ? (record) =>
+                ({
+                  'data-testid': rowTestId(record),
+                }) as React.HTMLAttributes<HTMLTableRowElement>
+            : undefined
+        }
+      />
     </section>
   );
 }

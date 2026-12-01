@@ -1,7 +1,7 @@
 'use client';
 
 import { RefreshCw } from 'lucide-react';
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { AppShell } from '@/components/AppShell';
 import { CategoryBreakdown } from '@/components/dashboard/CategoryBreakdown';
 import { KpiCards } from '@/components/dashboard/KpiCards';
@@ -20,26 +20,33 @@ export default function HomePage() {
   const [error, setError] = useState<string | null>(null);
   const [lastRefreshedAt, setLastRefreshedAt] = useState<number | null>(null);
   const [nowMs, setNowMs] = useState<number>(0);
+  const requestEpochRef = useRef(0);
 
-  const fetchSummary = useCallback(async () => {
+  const fetchSummary = useCallback(async (forceRefresh = false) => {
+    const epoch = ++requestEpochRef.current;
     try {
-      const data = await apiRequest<DashboardSummaryResponse>(
-        '/dashboard/summary?lowStockLimit=10&recentMovementsLimit=10'
-      );
+      const path = '/dashboard/summary?lowStockLimit=10&recentMovementsLimit=10';
+      const data = forceRefresh
+        ? await apiRequest<DashboardSummaryResponse>(path, { dedupe: false })
+        : await apiRequest<DashboardSummaryResponse>(path);
+      if (epoch !== requestEpochRef.current) return;
       const ts = Date.now();
       setSummary(data);
       setLastRefreshedAt(ts);
       setNowMs(ts);
       setError(null);
     } catch (err) {
+      if (epoch !== requestEpochRef.current) return;
       if (err instanceof ApiError) {
         setError(err.message);
       } else {
         setError('Unable to load dashboard summary. Please try again.');
       }
     } finally {
-      setLoading(false);
-      setRefreshing(false);
+      if (epoch === requestEpochRef.current) {
+        setLoading(false);
+        setRefreshing(false);
+      }
     }
   }, []);
 
@@ -51,37 +58,15 @@ export default function HomePage() {
     }
 
     let cancelled = false;
-    apiRequest<DashboardSummaryResponse>(
-      '/dashboard/summary?lowStockLimit=10&recentMovementsLimit=10'
-    )
-      .then((data) => {
-        if (!cancelled) {
-          const ts = Date.now();
-          setSummary(data);
-          setLastRefreshedAt(ts);
-          setNowMs(ts);
-          setError(null);
-        }
-      })
-      .catch((err: unknown) => {
-        if (!cancelled) {
-          setError(
-            err instanceof ApiError
-              ? err.message
-              : 'Unable to load dashboard summary. Please try again.'
-          );
-        }
-      })
-      .finally(() => {
-        if (!cancelled) {
-          setLoading(false);
-        }
-      });
+    void Promise.resolve().then(() => {
+      if (!cancelled) void fetchSummary();
+    });
 
     return () => {
       cancelled = true;
+      requestEpochRef.current += 1;
     };
-  }, [authLoading, userId]);
+  }, [authLoading, userId, fetchSummary]);
 
   useEffect(() => {
     if (lastRefreshedAt === null) {
@@ -96,13 +81,13 @@ export default function HomePage() {
   function handleRefresh() {
     setRefreshing(true);
     setError(null);
-    void fetchSummary();
+    void fetchSummary(true);
   }
 
   function handleRetry() {
     setLoading(true);
     setError(null);
-    void fetchSummary();
+    void fetchSummary(true);
   }
 
   return (
@@ -141,21 +126,21 @@ export default function HomePage() {
           <div
             data-testid="dashboard-error"
             role="alert"
-            className="card-surface border-accent-coral/40 bg-accent-coral/10 p-4 flex flex-wrap items-center justify-between gap-3"
+            className="card-surface border-[#6E2B32] bg-[#2C1A1D] p-4 flex flex-wrap items-center justify-between gap-3"
           >
             <p className="text-sm text-accent-coral">{error}</p>
             <button
               type="button"
               data-testid="dashboard-retry"
               onClick={handleRetry}
-              className="rounded-xl border border-accent-coral/40 px-3 py-1.5 text-xs font-medium text-text-primary hover:bg-surface transition cursor-pointer"
+              className="rounded-xl border border-[#6E2B32] bg-surface px-3 py-1.5 text-xs font-medium text-text-primary hover:bg-surface-hover transition cursor-pointer"
             >
               Retry
             </button>
           </div>
         )}
 
-        {loading && !summary ? (
+        {loading && !summary && (
           <div data-testid="dashboard-loading" className="grid grid-cols-1 xl:grid-cols-3 gap-6">
             <div className="xl:col-span-2 space-y-6">
               <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
@@ -170,14 +155,18 @@ export default function HomePage() {
             </div>
             <div className="h-96 card-surface animate-pulse" />
           </div>
-        ) : summary ? (
+        )}
+        {summary && (
           <div
             data-testid="dashboard-ready"
             className="grid grid-cols-1 xl:grid-cols-3 gap-6 items-start"
           >
             <div className="xl:col-span-2 space-y-6">
               <KpiCards products={summary.products} sales={summary.sales} />
-              <LowStockTable items={summary.lowStockProducts} />
+              <LowStockTable
+                items={summary.lowStockProducts}
+                totalLowStockCount={summary.products.lowStockCount}
+              />
               <RecentMovementsFeed items={summary.recentMovements} />
             </div>
 
@@ -187,7 +176,7 @@ export default function HomePage() {
               sales={summary.sales}
             />
           </div>
-        ) : null}
+        )}
       </div>
     </AppShell>
   );

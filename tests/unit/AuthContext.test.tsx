@@ -1,8 +1,9 @@
 import { render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
+import { StrictMode } from 'react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { AuthProvider, useAuth } from '@/context/AuthContext';
-import { getStoredToken, setStoredToken } from '@/lib/api';
+import { clearGetDedupeCache, getStoredToken, setStoredToken } from '@/lib/api';
 
 const replaceMock = vi.fn();
 
@@ -33,6 +34,7 @@ function AuthProbe() {
 describe('AuthContext', () => {
   beforeEach(() => {
     window.localStorage.clear();
+    clearGetDedupeCache();
     replaceMock.mockReset();
     vi.restoreAllMocks();
   });
@@ -213,5 +215,32 @@ describe('AuthContext', () => {
     expect(getStoredToken()).toBeNull();
     expect(screen.getByTestId('user')).toHaveTextContent('none');
     expect(replaceMock).toHaveBeenCalledWith('/login');
+  });
+
+  it('deduplicates concurrent GET /auth/me calls under React StrictMode', async () => {
+    setStoredToken('strict-token');
+    const fetchMock = vi.fn().mockResolvedValueOnce(
+      new Response(
+        JSON.stringify({
+          user: { id: 'u1', name: 'Store Admin', email: 'admin@inventory.local', role: 'ADMIN' },
+        }),
+        { status: 200 }
+      )
+    );
+    vi.stubGlobal('fetch', fetchMock);
+
+    render(
+      <StrictMode>
+        <AuthProvider>
+          <AuthProbe />
+        </AuthProvider>
+      </StrictMode>
+    );
+
+    await waitFor(() => {
+      expect(screen.getByTestId('loading')).toHaveTextContent('false');
+    });
+    expect(screen.getByTestId('user')).toHaveTextContent('admin@inventory.local:ADMIN');
+    expect(fetchMock).toHaveBeenCalledTimes(1);
   });
 });

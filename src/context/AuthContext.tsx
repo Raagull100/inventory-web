@@ -1,7 +1,16 @@
 'use client';
 
 import { useRouter } from 'next/navigation';
-import { createContext, useCallback, useContext, useEffect, useRef, useState } from 'react';
+import {
+  createContext,
+  useCallback,
+  useContext,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+} from 'react';
+import type { Dispatch, SetStateAction } from 'react';
 import {
   ApiError,
   apiRequest,
@@ -22,7 +31,51 @@ interface AuthContextValue {
 
 const AuthContext = createContext<AuthContextValue | undefined>(undefined);
 
-export function AuthProvider({ children }: { children: React.ReactNode }) {
+let inFlightMe: { token: string; promise: Promise<MeResponse> } | null = null;
+
+function fetchMeDeduplicated(token: string): Promise<MeResponse> {
+  if (inFlightMe?.token === token) {
+    return inFlightMe.promise;
+  }
+  const promise = apiRequest<MeResponse>('/auth/me', {
+    skipUnauthorizedHandler: true,
+  }).finally(() => {
+    if (inFlightMe?.promise === promise) {
+      inFlightMe = null;
+    }
+  });
+  inFlightMe = { token, promise };
+  return promise;
+}
+
+function isCurrentHydration(epoch: number, currentEpoch: number, isMounted: boolean): boolean {
+  return isMounted && epoch === currentEpoch;
+}
+
+function handleHydrationFailure(
+  err: unknown,
+  setUser: Dispatch<SetStateAction<AuthUser | null>>,
+  setAuthError: Dispatch<SetStateAction<string | null>>
+): void {
+  if (err instanceof ApiError && err.status === 401) {
+    setStoredToken(null);
+    setUser(null);
+    setAuthError(null);
+    return;
+  }
+
+  setAuthError(
+    err instanceof ApiError
+      ? err.message
+      : 'Unable to verify session. Check your connection and retry.'
+  );
+}
+
+interface AuthProviderProps {
+  readonly children: React.ReactNode;
+}
+
+export function AuthProvider({ children }: Readonly<AuthProviderProps>) {
   const router = useRouter();
   const [user, setUser] = useState<AuthUser | null>(null);
   const [isLoading, setIsLoading] = useState(true);
@@ -32,6 +85,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
 
   const clearSession = useCallback(() => {
     sessionEpochRef.current += 1;
+    inFlightMe = null;
     setStoredToken(null);
     setUser(null);
     setAuthError(null);
@@ -46,7 +100,11 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   }, []);
 
   useEffect(() => {
-    setUnauthorizedHandler(() => {
+    setUnauthorizedHandler((requestToken) => {
+      // A request from a previous session must not invalidate a newer login.
+      if (getStoredToken() !== requestToken) {
+        return;
+      }
       clearSession();
       router.replace('/login');
     });
@@ -57,7 +115,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     const token = getStoredToken();
     if (!token) {
       await Promise.resolve();
-      if (mountedRef.current && epoch === sessionEpochRef.current) {
+      if (isCurrentHydration(epoch, sessionEpochRef.current, mountedRef.current)) {
         setAuthError(null);
         setIsLoading(false);
       }
@@ -65,31 +123,18 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     }
 
     try {
-      const res = await apiRequest<MeResponse>('/auth/me', {
-        skipUnauthorizedHandler: true,
-      });
-      if (!mountedRef.current || epoch !== sessionEpochRef.current) {
+      const res = await fetchMeDeduplicated(token);
+      if (!isCurrentHydration(epoch, sessionEpochRef.current, mountedRef.current)) {
         return;
       }
       setUser(res.user);
       setAuthError(null);
     } catch (err) {
-      if (!mountedRef.current || epoch !== sessionEpochRef.current) {
-        return;
-      }
-      if (err instanceof ApiError && err.status === 401) {
-        setStoredToken(null);
-        setUser(null);
-        setAuthError(null);
-      } else {
-        setAuthError(
-          err instanceof ApiError
-            ? err.message
-            : 'Unable to verify session. Check your connection and retry.'
-        );
+      if (isCurrentHydration(epoch, sessionEpochRef.current, mountedRef.current)) {
+        handleHydrationFailure(err, setUser, setAuthError);
       }
     } finally {
-      if (mountedRef.current && epoch === sessionEpochRef.current) {
+      if (isCurrentHydration(epoch, sessionEpochRef.current, mountedRef.current)) {
         setIsLoading(false);
       }
     }
@@ -127,12 +172,13 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     router.replace('/login');
   }, [clearSession, router]);
 
+  const contextValue = useMemo(
+    () => ({ user, isLoading, authError, login, logout, retrySession }),
+    [user, isLoading, authError, login, logout, retrySession]
+  );
+
   return (
-    <AuthContext.Provider
-      value={{ user, isLoading, authError, login, logout, retrySession }}
-    >
-      {children}
-    </AuthContext.Provider>
+    <AuthContext.Provider value={contextValue}>{children}</AuthContext.Provider>
   );
 }
 

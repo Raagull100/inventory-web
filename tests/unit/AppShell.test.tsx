@@ -2,6 +2,7 @@ import { render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { AppShell } from '@/components/AppShell';
+import { ThemeProvider } from '@/context/ThemeContext';
 
 const replaceMock = vi.fn();
 const logoutMock = vi.fn();
@@ -41,9 +42,11 @@ describe('AppShell', () => {
 
   it('redirects unauthenticated users to /login', () => {
     render(
-      <AppShell title="Dashboard">
-        <div>Secret</div>
-      </AppShell>
+      <ThemeProvider>
+        <AppShell title="Dashboard">
+          <div>Secret</div>
+        </AppShell>
+      </ThemeProvider>
     );
 
     expect(screen.getByTestId('auth-loading')).toBeInTheDocument();
@@ -55,9 +58,11 @@ describe('AppShell', () => {
     mockAuthState.authError = 'Unable to verify session. Check your connection and retry.';
 
     render(
-      <AppShell title="Dashboard">
-        <div>Secret</div>
-      </AppShell>
+      <ThemeProvider>
+        <AppShell title="Dashboard">
+          <div>Secret</div>
+        </AppShell>
+      </ThemeProvider>
     );
 
     expect(screen.getByTestId('auth-error')).toHaveTextContent('Unable to verify session');
@@ -80,9 +85,11 @@ describe('AppShell', () => {
     };
 
     render(
-      <AppShell title="Dashboard">
-        <div data-testid="content">Ready</div>
-      </AppShell>
+      <ThemeProvider>
+        <AppShell title="Dashboard">
+          <div data-testid="content">Ready</div>
+        </AppShell>
+      </ThemeProvider>
     );
 
     expect(screen.getByTestId('content')).toHaveTextContent('Ready');
@@ -90,6 +97,9 @@ describe('AppShell', () => {
     expect(avatar).toHaveAttribute('alt', 'ADMIN');
     expect(avatar).toHaveAttribute('src', '/images/avatar-admin.webp');
     expect(screen.getByTestId('nav-dashboard')).toHaveAttribute('href', '/');
+    expect(screen.getByTestId('nav-products')).toHaveAttribute('href', '/products');
+    expect(screen.getByTestId('nav-inventory')).toHaveAttribute('href', '/inventory');
+    expect(screen.getByTestId('theme-toggle')).toBeInTheDocument();
 
     await user.click(screen.getByTestId('logout-button'));
     expect(logoutMock).toHaveBeenCalledTimes(1);
@@ -104,9 +114,11 @@ describe('AppShell', () => {
     };
 
     render(
-      <AppShell title="Dashboard">
-        <div>Ready</div>
-      </AppShell>
+      <ThemeProvider>
+        <AppShell title="Dashboard">
+          <div>Ready</div>
+        </AppShell>
+      </ThemeProvider>
     );
 
     const avatar = screen.getByTestId('user-avatar');

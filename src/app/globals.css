@@ -13,6 +13,45 @@
   --accent-mint: #1df2b0;
   --accent-lavender: #ee9bff;
   --accent-coral: #ff6b6b;
+  --dialog-backdrop: rgb(0 0 0 / 60%);
+  --badge-coral-bg: #2c1a1d;
+  --badge-coral-border: #6e2b32;
+  --badge-mint-bg: #162b24;
+  --badge-mint-text: #1df2b0;
+  --badge-mint-border: #215242;
+  --badge-yellow-bg: #2e2a17;
+  --badge-yellow-text: #ffe055;
+  --badge-yellow-border: #574c22;
+  --badge-lavender-bg: #2b2133;
+  --badge-lavender-text: #ee9bff;
+  --badge-lavender-border: #4b365a;
+}
+
+:root[data-theme="light"] {
+  --dialog-backdrop: rgb(0 0 0 / 48%);
+  --bg-canvas: #f4f5f7;
+  --bg-rail: #ffffff;
+  --bg-surface: #ffffff;
+  --bg-surface-hover: #f0f2f5;
+  --bg-input: #eef0f4;
+  --border-subtle: #dfe2e8;
+  --text-primary: #141416;
+  --text-muted: #5c5f6a;
+  --accent-yellow: #ffe055;
+  --accent-mint: #1df2b0;
+  --accent-lavender: #ee9bff;
+  --accent-coral: #c92a2a;
+  --badge-coral-bg: #fdecec;
+  --badge-coral-border: #f5b5b5;
+  --badge-mint-bg: #e3fcef;
+  --badge-mint-text: #0c6b4e;
+  --badge-mint-border: #9ee5cb;
+  --badge-yellow-bg: #fff7d6;
+  --badge-yellow-text: #7a5c00;
+  --badge-yellow-border: #f0d775;
+  --badge-lavender-bg: #f6e8fc;
+  --badge-lavender-text: #6e2b85;
+  --badge-lavender-border: #deb4ed;
 }
 
 @theme inline {
