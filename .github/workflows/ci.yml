@@ -1,0 +1,59 @@
+name: Web CI
+
+on:
+  pull_request:
+    branches:
+      - main
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  test:
+    name: Lint, Typecheck, Test & Build
+    runs-on: ubuntu-latest
+
+    env:
+      NEXT_PUBLIC_API_URL: http://localhost:4000
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Run ESLint
+        run: npm run lint
+
+      - name: Run TypeScript typecheck
+        run: npx tsc --noEmit
+
+      - name: Run unit & component tests
+        run: npm test
+
+      - name: Run production build
+        run: npm run build
+
+      - name: Publish test summary
+        if: always()
+        run: |
+          {
+            echo "### Web CI Summary"
+            echo "- **Lint**: \`npm run lint\`"
+            echo "- **Typecheck**: \`npx tsc --noEmit\`"
+            echo "- **Tests**: \`npm test\` (Vitest + React Testing Library)"
+            echo "- **Build**: \`npm run build\`"
+            echo "- **Trigger**: \`${{ github.event_name }}\` (\`${{ github.ref_name }}\`)"
+          } >> "$GITHUB_STEP_SUMMARY"
