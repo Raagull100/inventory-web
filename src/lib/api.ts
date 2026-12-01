@@ -1,9 +1,21 @@
 import type { BackendErrorPayload } from '@/types/api';
 
-export const API_BASE_URL =
-  process.env.NEXT_PUBLIC_API_URL?.replace(/\/+$/, '') || 'http://localhost:4000';
-
 export const TOKEN_STORAGE_KEY = 'inventory_auth_token';
+
+export function getApiBaseUrl(): string {
+  const configured = process.env.NEXT_PUBLIC_API_URL?.trim().replace(/\/+$/, '');
+  if (configured) {
+    return configured;
+  }
+  if (process.env.NODE_ENV === 'production') {
+    throw new ApiError(
+      500,
+      'MISSING_API_URL',
+      'NEXT_PUBLIC_API_URL is not configured for production.'
+    );
+  }
+  return 'http://localhost:4000';
+}
 
 export class ApiError extends Error {
   public readonly status: number;
@@ -66,7 +78,8 @@ export async function apiRequest<T>(path: string, options: RequestOptions = {}):
   }
 
   const normalizedPath = path.startsWith('/') ? path : `/${path}`;
-  const response = await fetch(`${API_BASE_URL}${normalizedPath}`, {
+  const baseUrl = getApiBaseUrl();
+  const response = await fetch(`${baseUrl}${normalizedPath}`, {
     ...rest,
     headers: requestHeaders,
     body: body !== undefined ? JSON.stringify(body) : undefined,

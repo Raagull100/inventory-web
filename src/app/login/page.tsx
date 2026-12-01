@@ -32,6 +32,13 @@ export default function LoginPage() {
       return;
     }
 
+    const isValidEmail =
+      trimmedEmail.length <= 254 && /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(trimmedEmail);
+    if (!isValidEmail) {
+      setError('Please enter a valid email address.');
+      return;
+    }
+
     setSubmitting(true);
     try {
       await login(trimmedEmail, password);
@@ -129,38 +136,6 @@ export default function LoginPage() {
             {submitting ? 'Signing in...' : 'Sign In'}
           </button>
         </form>
-
-        <div className="mt-6 pt-5 border-t border-border-subtle">
-          <p className="text-xs text-text-muted mb-2.5">Seeded demo accounts</p>
-          <div className="grid grid-cols-2 gap-2.5">
-            <button
-              type="button"
-              data-testid="demo-admin-fill"
-              onClick={() => {
-                setEmail('admin@inventory.local');
-                setPassword('Admin@123');
-                setError(null);
-              }}
-              className="rounded-xl border border-border-subtle bg-input-bg px-3 py-2 text-xs text-text-primary hover:border-accent-yellow/60 transition cursor-pointer text-left"
-            >
-              <span className="block font-medium text-accent-yellow">Admin</span>
-              <span className="text-[11px] text-text-muted">admin@inventory.local</span>
-            </button>
-            <button
-              type="button"
-              data-testid="demo-staff-fill"
-              onClick={() => {
-                setEmail('staff@inventory.local');
-                setPassword('Staff@123');
-                setError(null);
-              }}
-              className="rounded-xl border border-border-subtle bg-input-bg px-3 py-2 text-xs text-text-primary hover:border-accent-mint/60 transition cursor-pointer text-left"
-            >
-              <span className="block font-medium text-accent-mint">Staff</span>
-              <span className="text-[11px] text-text-muted">staff@inventory.local</span>
-            </button>
-          </div>
-        </div>
       </div>
     </main>
   );

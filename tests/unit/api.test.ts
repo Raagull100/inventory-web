@@ -113,4 +113,18 @@ describe('apiRequest', () => {
     setStoredToken(null);
     expect(getStoredToken()).toBeNull();
   });
+
+  it('throws MISSING_API_URL in production when NEXT_PUBLIC_API_URL is unset', async () => {
+    vi.stubEnv('NODE_ENV', 'production');
+    vi.stubEnv('NEXT_PUBLIC_API_URL', '');
+
+    try {
+      await expect(apiRequest('/auth/me')).rejects.toMatchObject({
+        code: 'MISSING_API_URL',
+        status: 500,
+      });
+    } finally {
+      vi.unstubAllEnvs();
+    }
+  });
 });

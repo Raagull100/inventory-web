@@ -34,15 +34,44 @@ export function AppShell({
   title: string;
   children: React.ReactNode;
 }) {
-  const { user, isLoading, logout } = useAuth();
+  const { user, isLoading, authError, logout, retrySession } = useAuth();
   const pathname = usePathname();
   const router = useRouter();
 
   useEffect(() => {
-    if (!isLoading && !user) {
+    if (!isLoading && !user && !authError) {
       router.replace('/login');
     }
-  }, [isLoading, user, router]);
+  }, [isLoading, user, authError, router]);
+
+  if (authError && !user) {
+    return (
+      <div className="min-h-screen bg-canvas flex items-center justify-center px-4">
+        <div data-testid="auth-error" className="card-surface p-6 max-w-md w-full space-y-4">
+          <h2 className="text-lg font-semibold text-text-primary">Session verification failed</h2>
+          <p className="text-sm text-accent-coral">{authError}</p>
+          <div className="flex items-center gap-3">
+            <button
+              type="button"
+              data-testid="auth-retry"
+              onClick={() => void retrySession()}
+              className="btn-primary px-4 py-2 text-sm cursor-pointer"
+            >
+              Retry
+            </button>
+            <button
+              type="button"
+              data-testid="auth-signout"
+              onClick={logout}
+              className="rounded-xl border border-border-subtle bg-input-bg px-4 py-2 text-sm text-text-primary hover:border-accent-coral/60 transition cursor-pointer"
+            >
+              Sign Out
+            </button>
+          </div>
+        </div>
+      </div>
+    );
+  }
 
   if (isLoading || !user) {
     return (

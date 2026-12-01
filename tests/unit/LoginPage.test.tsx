@@ -44,7 +44,21 @@ describe('LoginPage', () => {
     expect(loginMock).not.toHaveBeenCalled();
   });
 
-  it('fills demo credentials and submits login successfully', async () => {
+  it('shows validation error on malformed email without calling backend', async () => {
+    const user = userEvent.setup();
+    render(<LoginPage />);
+
+    await user.type(screen.getByTestId('login-email'), 'not-an-email');
+    await user.type(screen.getByTestId('login-password'), 'Admin@123');
+    await user.click(screen.getByTestId('login-submit'));
+
+    expect(screen.getByTestId('login-error')).toHaveTextContent(
+      'Please enter a valid email address.'
+    );
+    expect(loginMock).not.toHaveBeenCalled();
+  });
+
+  it('submits login credentials and redirects on success', async () => {
     const user = userEvent.setup();
     loginMock.mockResolvedValueOnce({
       id: 'u1',
@@ -55,9 +69,8 @@ describe('LoginPage', () => {
 
     render(<LoginPage />);
 
-    await user.click(screen.getByTestId('demo-admin-fill'));
-    expect(screen.getByTestId('login-email')).toHaveValue('admin@inventory.local');
-    expect(screen.getByTestId('login-password')).toHaveValue('Admin@123');
+    await user.type(screen.getByTestId('login-email'), 'admin@inventory.local');
+    await user.type(screen.getByTestId('login-password'), 'Admin@123');
 
     await user.click(screen.getByTestId('login-submit'));
     await waitFor(() => {
@@ -74,7 +87,8 @@ describe('LoginPage', () => {
 
     render(<LoginPage />);
 
-    await user.click(screen.getByTestId('demo-staff-fill'));
+    await user.type(screen.getByTestId('login-email'), 'staff@inventory.local');
+    await user.type(screen.getByTestId('login-password'), 'WrongPass');
     await user.click(screen.getByTestId('login-submit'));
 
     await waitFor(() => {

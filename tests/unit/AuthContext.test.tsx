@@ -11,16 +11,20 @@ vi.mock('next/navigation', () => ({
 }));
 
 function AuthProbe() {
-  const { user, isLoading, login, logout } = useAuth();
+  const { user, isLoading, authError, login, logout, retrySession } = useAuth();
   return (
     <div>
       <span data-testid="loading">{String(isLoading)}</span>
       <span data-testid="user">{user ? `${user.email}:${user.role}` : 'none'}</span>
+      <span data-testid="auth-error">{authError ?? 'none'}</span>
       <button type="button" onClick={() => void login('admin@inventory.local', 'Admin@123')}>
         DoLogin
       </button>
       <button type="button" onClick={logout}>
         DoLogout
+      </button>
+      <button type="button" onClick={() => void retrySession()}>
+        DoRetry
       </button>
     </div>
   );
@@ -87,6 +91,84 @@ describe('AuthContext', () => {
       <AuthProvider>
         <AuthProbe />
       </AuthProvider>
+    );
+
+    await waitFor(() => {
+      expect(screen.getByTestId('loading')).toHaveTextContent('false');
+    });
+    expect(screen.getByTestId('user')).toHaveTextContent('none');
+    expect(getStoredToken()).toBeNull();
+    expect(screen.getByTestId('auth-error')).toHaveTextContent('none');
+  });
+
+  it('preserves token and sets recoverable authError on 500 or network outage, then recovers on retry', async () => {
+    const user = userEvent.setup();
+    setStoredToken('valid-token');
+    const fetchMock = vi
+      .fn()
+      .mockResolvedValueOnce(
+        new Response(
+          JSON.stringify({ error: { code: 'INTERNAL_SERVER_ERROR', message: 'Database down' } }),
+          { status: 500 }
+        )
+      )
+      .mockResolvedValueOnce(
+        new Response(
+          JSON.stringify({
+            user: { id: 'u1', name: 'Store Admin', email: 'admin@inventory.local', role: 'ADMIN' },
+          }),
+          { status: 200 }
+        )
+      );
+    vi.stubGlobal('fetch', fetchMock);
+
+    render(
+      <AuthProvider>
+        <AuthProbe />
+      </AuthProvider>
+    );
+
+    await waitFor(() => {
+      expect(screen.getByTestId('loading')).toHaveTextContent('false');
+    });
+    expect(screen.getByTestId('auth-error')).toHaveTextContent('Database down');
+    expect(getStoredToken()).toBe('valid-token');
+    expect(screen.getByTestId('user')).toHaveTextContent('none');
+
+    await user.click(screen.getByText('DoRetry'));
+    await waitFor(() => {
+      expect(screen.getByTestId('user')).toHaveTextContent('admin@inventory.local:ADMIN');
+    });
+    expect(screen.getByTestId('auth-error')).toHaveTextContent('none');
+  });
+
+  it('ignores late /auth/me hydration response after logout', async () => {
+    const user = userEvent.setup();
+    setStoredToken('valid-token');
+
+    let resolveMe!: (res: Response) => void;
+    const pendingMe = new Promise<Response>((resolve) => {
+      resolveMe = resolve;
+    });
+    vi.stubGlobal('fetch', vi.fn().mockReturnValueOnce(pendingMe));
+
+    render(
+      <AuthProvider>
+        <AuthProbe />
+      </AuthProvider>
+    );
+
+    await user.click(screen.getByText('DoLogout'));
+    expect(getStoredToken()).toBeNull();
+    expect(replaceMock).toHaveBeenCalledWith('/login');
+
+    resolveMe(
+      new Response(
+        JSON.stringify({
+          user: { id: 'u1', name: 'Store Admin', email: 'admin@inventory.local', role: 'ADMIN' },
+        }),
+        { status: 200 }
+      )
     );
 
     await waitFor(() => {

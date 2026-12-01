@@ -5,11 +5,14 @@ import { AppShell } from '@/components/AppShell';
 
 const replaceMock = vi.fn();
 const logoutMock = vi.fn();
+const retryMock = vi.fn();
 let mockAuthState = {
   user: null as null | { id: string; name: string; email: string; role: 'ADMIN' | 'STAFF' },
   isLoading: false,
+  authError: null as string | null,
   login: vi.fn(),
   logout: logoutMock,
+  retrySession: retryMock,
 };
 
 vi.mock('next/navigation', () => ({
@@ -25,11 +28,14 @@ describe('AppShell', () => {
   beforeEach(() => {
     replaceMock.mockReset();
     logoutMock.mockReset();
+    retryMock.mockReset();
     mockAuthState = {
       user: null,
       isLoading: false,
+      authError: null,
       login: vi.fn(),
       logout: logoutMock,
+      retrySession: retryMock,
     };
   });
 
@@ -42,6 +48,26 @@ describe('AppShell', () => {
 
     expect(screen.getByTestId('auth-loading')).toBeInTheDocument();
     expect(replaceMock).toHaveBeenCalledWith('/login');
+  });
+
+  it('renders recoverable error with retry and sign out when authError is set', async () => {
+    const user = userEvent.setup();
+    mockAuthState.authError = 'Unable to verify session. Check your connection and retry.';
+
+    render(
+      <AppShell title="Dashboard">
+        <div>Secret</div>
+      </AppShell>
+    );
+
+    expect(screen.getByTestId('auth-error')).toHaveTextContent('Unable to verify session');
+    expect(replaceMock).not.toHaveBeenCalled();
+
+    await user.click(screen.getByTestId('auth-retry'));
+    expect(retryMock).toHaveBeenCalledTimes(1);
+
+    await user.click(screen.getByTestId('auth-signout'));
+    expect(logoutMock).toHaveBeenCalledTimes(1);
   });
 
   it('renders navigation rail, role badge, and handles logout for ADMIN', async () => {
