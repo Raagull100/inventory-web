@@ -99,7 +99,7 @@ export default function HomePage() {
               Hello, {user?.name ?? 'User'}
             </h2>
             <p className="text-xs text-text-muted mt-0.5">
-              Real-time inventory, low-stock alerts, and sales overview
+              Inventory snapshot, low-stock alerts, and sales overview
             </p>
           </div>
 

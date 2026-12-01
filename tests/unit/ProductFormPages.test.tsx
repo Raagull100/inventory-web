@@ -130,6 +130,8 @@ describe('product create and edit pages', () => {
     await waitFor(() => {
       expect(apiRequestMock.mock.calls.filter((call) => call[0] === '/products')).toHaveLength(1);
     });
+    expect(screen.getByTestId('product-name')).toBeDisabled();
+    expect(screen.getByRole('link', { name: 'Cancel' })).toHaveAttribute('aria-disabled', 'true');
     finishCreate({ product: SAMPLE_DETAIL.product });
     await waitFor(() => expect(pushMock).toHaveBeenCalledWith(`/products/${PRODUCT_ID}`));
   });

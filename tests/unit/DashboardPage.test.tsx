@@ -109,6 +109,8 @@ describe('DashboardPage', () => {
 
     render(<HomePage />);
 
+    expect(screen.getByText('Inventory snapshot, low-stock alerts, and sales overview')).toBeInTheDocument();
+
     expect(screen.getByTestId('dashboard-loading')).toBeInTheDocument();
 
     await waitFor(() => {

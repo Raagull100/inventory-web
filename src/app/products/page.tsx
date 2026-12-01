@@ -292,24 +292,6 @@ export default function ProductsPage() {
           </div>
         )}
 
-        {error && (
-          <div
-            data-testid="products-error"
-            role="alert"
-            className="card-surface border-[var(--badge-coral-border)] bg-[var(--badge-coral-bg)] p-4 flex flex-wrap items-center justify-between gap-3"
-          >
-            <p className="text-sm text-accent-coral">{error}</p>
-            <button
-              type="button"
-              data-testid="products-retry"
-              onClick={handleRetry}
-              className="rounded-xl border border-[var(--badge-coral-border)] bg-surface px-3 py-1.5 text-xs font-medium text-text-primary hover:bg-surface-hover transition cursor-pointer"
-            >
-              Retry
-            </button>
-          </div>
-        )}
-
         {loading && items.length === 0 && !hasActiveFilters ? (
           <div className="card-surface">
             <DiamondLoader testId="products-loading" />
@@ -359,14 +341,14 @@ export default function ProductsPage() {
               showSizeChanger: false,
               showTotal: (total, range) => `${range[0]}–${range[1]} of ${total}`,
             }}
-            emptyState={
-              <div
-                data-testid="products-empty"
-                className="rounded-xl border border-border-subtle bg-canvas px-4 py-10 text-center text-sm text-text-muted"
-              >
-                No products match your current search or filters.
+            emptyState={error ? (
+              <div role="alert" data-testid="products-error" className="space-y-3 rounded-xl border border-[var(--badge-coral-border)] bg-[var(--badge-coral-bg)] px-4 py-6 text-center">
+                <p className="text-sm text-accent-coral">{error}</p>
+                <button type="button" data-testid="products-retry" onClick={handleRetry} className="rounded-xl border border-[var(--badge-coral-border)] bg-surface px-3 py-1.5 text-xs font-medium text-text-primary hover:bg-surface-hover transition cursor-pointer">Retry</button>
               </div>
-            }
+            ) : (
+              <div data-testid="products-empty" className="rounded-xl border border-border-subtle bg-canvas px-4 py-10 text-center text-sm text-text-muted">No products match your current search or filters.</div>
+            )}
           />
         )}
       </div>

@@ -5,17 +5,16 @@ import { AppShell } from '@/components/AppShell';
 import { MovementLedgerTable } from '@/components/inventory/MovementLedgerTable';
 import { StockAdjustmentForm } from '@/components/inventory/StockAdjustmentForm';
 import { ApiError, apiRequest } from '@/lib/api';
+import { fetchProductCatalog } from '@/lib/productCatalog';
 import { useAuth } from '@/context/AuthContext';
 import type {
   AdjustStockResponse,
   MovementType,
   PaginatedMovementsResponse,
-  PaginatedProductsResponse,
   PaginationMeta,
   ProductDto,
 } from '@/types/api';
 
-const PRODUCT_PAGE_SIZE = 100;
 const MOVEMENT_PAGE_SIZE = 10;
 
 const EMPTY_PAGINATION: PaginationMeta = {
@@ -24,21 +23,6 @@ const EMPTY_PAGINATION: PaginationMeta = {
   total: 0,
   totalPages: 1,
 };
-
-async function fetchProductCatalog(): Promise<ProductDto[]> {
-  const firstPage = await apiRequest<PaginatedProductsResponse>(
-    `/products?page=1&limit=${PRODUCT_PAGE_SIZE}`
-  );
-  if (firstPage.pagination.totalPages <= 1) return firstPage.items;
-
-  const remainingPages = await Promise.all(
-    Array.from({ length: firstPage.pagination.totalPages - 1 }, (_, index) => index + 2).map(
-      (page) =>
-        apiRequest<PaginatedProductsResponse>(`/products?page=${page}&limit=${PRODUCT_PAGE_SIZE}`)
-    )
-  );
-  return [firstPage, ...remainingPages].flatMap((response) => response.items);
-}
 
 export default function InventoryPage() {
   const { user, isLoading: authLoading } = useAuth();

@@ -99,6 +99,7 @@ describe('AppShell', () => {
     expect(screen.getByTestId('nav-dashboard')).toHaveAttribute('href', '/');
     expect(screen.getByTestId('nav-products')).toHaveAttribute('href', '/products');
     expect(screen.getByTestId('nav-inventory')).toHaveAttribute('href', '/inventory');
+    expect(screen.getByTestId('nav-sales')).toHaveAttribute('href', '/sales');
     expect(screen.getByTestId('theme-toggle')).toBeInTheDocument();
 
     await user.click(screen.getByTestId('logout-button'));

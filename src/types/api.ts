@@ -206,3 +206,65 @@ export interface AdjustStockResponse {
     isLowStock: boolean;
   };
 }
+
+export type SaleStatus = 'COMPLETED' | 'CANCELLED';
+
+export interface SaleListItem {
+  id: string;
+  saleNumber: string;
+  status: SaleStatus;
+  totalAmount: string;
+  createdById: string;
+  createdByName: string | null;
+  cancelledById: string | null;
+  cancelReason: string | null;
+  cancelledAt: string | null;
+  createdAt: string;
+  itemCount: number;
+}
+
+export interface SaleRecord {
+  id: string;
+  saleNumber: string;
+  status: SaleStatus;
+  totalAmount: string;
+  createdById: string;
+  createdByName: string | null;
+  cancelledById: string | null;
+  cancelReason: string | null;
+  cancelledAt: string | null;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface SaleItemDto {
+  id: string;
+  productId: string;
+  productName: string | null;
+  productSku: string | null;
+  quantity: number;
+  unitPrice: string;
+  lineTotal: string;
+}
+
+export interface PaginatedSalesResponse {
+  items: SaleListItem[];
+  pagination: PaginationMeta;
+}
+
+export interface SaleDetailResponse {
+  sale: SaleRecord;
+  items: SaleItemDto[];
+}
+
+export interface CreateSalePayload {
+  items: Array<{ productId: string; quantity: number }>;
+}
+
+export interface CancelSalePayload {
+  reason?: string;
+}
+
+export interface CancelSaleResponse {
+  sale: Omit<SaleRecord, 'createdByName'>;
+}

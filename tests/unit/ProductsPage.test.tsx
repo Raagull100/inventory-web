@@ -196,6 +196,7 @@ describe('ProductsPage', () => {
     await waitFor(() => {
       expect(screen.getByTestId('products-error')).toHaveTextContent('Products unavailable');
     });
+    expect(screen.queryByTestId('products-empty')).not.toBeInTheDocument();
 
     await user.click(screen.getByTestId('products-retry'));
     await waitFor(() => {
@@ -260,5 +261,6 @@ describe('ProductsPage', () => {
       expect(screen.getByTestId('products-error')).toHaveTextContent('Filter failed');
     });
     expect(screen.queryByTestId('product-row-prod-1')).not.toBeInTheDocument();
+    expect(screen.queryByTestId('products-empty')).not.toBeInTheDocument();
   });
 });

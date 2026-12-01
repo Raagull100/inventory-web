@@ -68,9 +68,11 @@ export function ProductForm({
   }
 
   const disabled = submitting || submitGuard || categories.length === 0;
+  const isBusy = submitting || submitGuard;
 
   return (
     <form autoComplete="off" onSubmit={(event) => void handleSubmit(event)} noValidate className="card-surface max-w-3xl p-5 sm:p-7 space-y-5">
+      <fieldset disabled={isBusy} className="min-w-0 space-y-5 border-0 p-0 m-0">
       {serverError && (
         <div data-testid="product-form-error" role="alert" className="rounded-xl border border-[var(--badge-coral-border)] bg-[var(--badge-coral-bg)] p-3 text-sm text-accent-coral">
           {serverError}
@@ -124,18 +126,19 @@ export function ProductForm({
       {mode === 'edit' && currentStock !== undefined && (
         <div data-testid="product-current-stock" className="rounded-xl border border-border-subtle bg-input-bg px-4 py-3 text-sm text-text-muted">
           Current stock <span className="ml-2 font-mono font-semibold text-text-primary">{currentStock} units</span> · change stock from{' '}
-          <Link href="/inventory" data-testid="product-inventory-link" className="font-medium underline underline-offset-4 text-text-primary">Inventory</Link>.
+          <Link href="/inventory" data-testid="product-inventory-link" aria-disabled={isBusy} tabIndex={isBusy ? -1 : undefined} onClick={(event) => { if (isBusy) event.preventDefault(); }} className={`font-medium underline underline-offset-4 text-text-primary ${isBusy ? 'pointer-events-none opacity-50' : ''}`}>Inventory</Link>.
         </div>
       )}
 
       <div className="flex flex-wrap justify-end gap-3 border-t border-border-subtle pt-4">
-        <Link href={cancelHref} className="rounded-xl border border-border-subtle bg-input-bg px-4 py-2.5 text-sm font-medium text-text-primary hover:bg-surface-hover">
+        <Link href={cancelHref} aria-disabled={isBusy} tabIndex={isBusy ? -1 : undefined} onClick={(event) => { if (isBusy) event.preventDefault(); }} className={`rounded-xl border border-border-subtle bg-input-bg px-4 py-2.5 text-sm font-medium text-text-primary hover:bg-surface-hover ${isBusy ? 'pointer-events-none opacity-50' : ''}`}>
           Cancel
         </Link>
         <button type="submit" data-testid="product-submit" disabled={disabled} className="btn-primary px-4 py-2.5 text-sm font-semibold disabled:cursor-not-allowed disabled:opacity-60">
           {submitting || submitGuard ? 'Saving…' : mode === 'create' ? 'Create Product' : 'Save Changes'}
         </button>
       </div>
+      </fieldset>
     </form>
   );
 }

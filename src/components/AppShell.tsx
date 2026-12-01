@@ -1,6 +1,6 @@
 'use client';
 
-import { Boxes, LayoutDashboard, LogOut, Moon, Package, Sun } from 'lucide-react';
+import { Boxes, LayoutDashboard, LogOut, Moon, Package, ShoppingCart, Sun } from 'lucide-react';
 import Link from 'next/link';
 import { usePathname, useRouter } from 'next/navigation';
 import { useEffect } from 'react';
@@ -19,6 +19,7 @@ const NAV_ITEMS: NavItem[] = [
   { href: '/', label: 'Dashboard', testId: 'nav-dashboard', icon: LayoutDashboard },
   { href: '/products', label: 'Products', testId: 'nav-products', icon: Package },
   { href: '/inventory', label: 'Inventory', testId: 'nav-inventory', icon: Boxes },
+  { href: '/sales', label: 'Sales', testId: 'nav-sales', icon: ShoppingCart },
 ];
 
 interface AppShellProps {
