@@ -86,13 +86,31 @@ describe('AppShell', () => {
     );
 
     expect(screen.getByTestId('content')).toHaveTextContent('Ready');
-    expect(screen.getByTestId('user-role-badge')).toHaveTextContent('ADMIN');
+    const avatar = screen.getByTestId('user-avatar');
+    expect(avatar).toHaveAttribute('alt', 'ADMIN');
+    expect(avatar).toHaveAttribute('src', '/images/avatar-admin.webp');
     expect(screen.getByTestId('nav-dashboard')).toHaveAttribute('href', '/');
-    expect(screen.getByTestId('nav-products')).toHaveAttribute('href', '/products');
-    expect(screen.getByTestId('nav-inventory')).toHaveAttribute('href', '/inventory');
-    expect(screen.getByTestId('nav-sales')).toHaveAttribute('href', '/sales');
 
     await user.click(screen.getByTestId('logout-button'));
     expect(logoutMock).toHaveBeenCalledTimes(1);
+  });
+
+  it('renders staff avatar when signed in as STAFF', () => {
+    mockAuthState.user = {
+      id: 'u2',
+      name: 'Floor Staff',
+      email: 'staff@inventory.local',
+      role: 'STAFF',
+    };
+
+    render(
+      <AppShell title="Dashboard">
+        <div>Ready</div>
+      </AppShell>
+    );
+
+    const avatar = screen.getByTestId('user-avatar');
+    expect(avatar).toHaveAttribute('alt', 'STAFF');
+    expect(avatar).toHaveAttribute('src', '/images/avatar-staff.webp');
   });
 });

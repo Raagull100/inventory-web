@@ -1,13 +1,6 @@
 'use client';
 
-import {
-  ArrowLeftRight,
-  LayoutDashboard,
-  LogOut,
-  Package,
-  PieChart,
-  ShoppingCart,
-} from 'lucide-react';
+import { LayoutDashboard, LogOut, PieChart } from 'lucide-react';
 import Link from 'next/link';
 import { usePathname, useRouter } from 'next/navigation';
 import { useEffect } from 'react';
@@ -22,9 +15,6 @@ interface NavItem {
 
 const NAV_ITEMS: NavItem[] = [
   { href: '/', label: 'Dashboard', testId: 'nav-dashboard', icon: LayoutDashboard },
-  { href: '/products', label: 'Products', testId: 'nav-products', icon: Package },
-  { href: '/inventory', label: 'Inventory', testId: 'nav-inventory', icon: ArrowLeftRight },
-  { href: '/sales', label: 'Sales', testId: 'nav-sales', icon: ShoppingCart },
 ];
 
 export function AppShell({
@@ -88,7 +78,7 @@ export function AppShell({
 
   return (
     <div className="min-h-screen bg-canvas text-text-primary flex flex-col md:flex-row">
-      <aside className="bg-rail border-b md:border-b-0 md:border-r border-border-subtle md:w-20 flex md:flex-col items-center justify-between px-4 py-3 md:py-6 shrink-0">
+      <aside className="bg-rail border-b md:border-b-0 md:border-r border-border-subtle md:w-20 sticky top-0 z-30 md:h-screen flex md:flex-col items-center justify-between px-4 py-3 md:py-6 shrink-0">
         <Link
           href="/"
           aria-label="Inventory Console Home"
@@ -135,26 +125,30 @@ export function AppShell({
       </aside>
 
       <div className="flex-1 flex flex-col min-w-0">
-        <header className="border-b border-border-subtle px-6 py-4 flex items-center justify-between gap-4">
-          <div className="flex items-center gap-3">
-            <h1 className="text-lg font-semibold tracking-tight text-text-primary">{title}</h1>
-          </div>
+        <header className="sticky top-0 z-20 bg-canvas/90 backdrop-blur-md border-b border-border-subtle px-6 py-3.5 relative flex items-center justify-between gap-4">
+          <div className="hidden md:block w-48" aria-hidden="true" />
 
-          <div className="flex items-center gap-3">
+          <h1 className="text-lg font-semibold tracking-tight text-text-primary md:absolute md:left-1/2 md:-translate-x-1/2">
+            {title}
+          </h1>
+
+          <div className="flex items-center gap-3 ml-auto">
             <div className="text-right hidden sm:block">
               <p className="text-sm font-medium text-text-primary leading-tight">{user.name}</p>
               <p className="text-xs text-text-muted leading-tight">{user.email}</p>
             </div>
-            <span
-              data-testid="user-role-badge"
-              className={`px-2.5 py-1 rounded-full text-[11px] font-semibold tracking-wide ${
-                isAdmin
-                  ? 'bg-accent-yellow/15 text-accent-yellow border border-accent-yellow/30'
-                  : 'bg-accent-mint/15 text-accent-mint border border-accent-mint/30'
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            <img
+              src={isAdmin ? '/images/avatar-admin.webp' : '/images/avatar-staff.webp'}
+              alt={user.role}
+              title={`${user.name} (${user.role})`}
+              data-testid="user-avatar"
+              width={38}
+              height={38}
+              className={`h-9.5 w-9.5 rounded-full object-cover ring-2 shrink-0 ${
+                isAdmin ? 'ring-accent-yellow/70' : 'ring-accent-mint/70'
               }`}
-            >
-              {user.role}
-            </span>
+            />
           </div>
         </header>
 
